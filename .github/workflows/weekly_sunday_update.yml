@@ -1,0 +1,36 @@
+name: Weekly Sunday Goyang Policy Cross-Check
+
+on:
+  schedule:
+    # 매주 일요일 00:00 UTC = 한국시간(KST) 매주 일요일 오전 09:00
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch Goyang press releases and update matrix
+        run: python update_goyang_policy.py --days 7 --pages 3 --fetch-body
+
+      - name: Commit and push updated data and HTML
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ goyang_policy_matrix.html
+          git diff --staged --quiet || git commit -m "chore: weekly Sunday Goyang policy cross-check update ($(date +'%Y-%m-%d'))"
+          git push
