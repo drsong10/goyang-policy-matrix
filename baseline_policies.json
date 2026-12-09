@@ -319,7 +319,7 @@
         "transport-2",
         "economy-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20261202175953574&q_clCode=-1&q_estnColumn1=All"
     },
     {
       "id": "pr-2026-1128",
@@ -331,7 +331,7 @@
       "matchedPolicyIds": [
         "economy-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "http://www.gybknews.com/10724"
     },
     {
       "id": "pr-2026-1124",
@@ -343,7 +343,7 @@
       "matchedPolicyIds": [
         "housing-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_estnColumn1=Y&q_bbscttSn=20261109132149681"
     },
     {
       "id": "pr-2026-1120",
@@ -367,7 +367,7 @@
         "welfare-1",
         "env-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20261121181337522&q_clCode=-1&q_estnColumn1=All"
     },
     {
       "id": "pr-2026-1026",
@@ -383,7 +383,7 @@
         "welfare-1",
         "env-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20261031224459072&q_clCode=-1&q_estnColumn1=All"
     },
     {
       "id": "pr-2026-1007",
@@ -397,7 +397,7 @@
         "transport-3",
         "economy-2"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "http://www.knewsplaza.com/news/articleView.html?idxno=5469"
     },
     {
       "id": "pr-2026-1001",
@@ -412,7 +412,7 @@
         "housing-1",
         "env-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.mk.co.kr/news/society/12166253"
     },
     {
       "id": "pr-2026-0921",
@@ -429,7 +429,7 @@
       "matchedPolicyIds": [
         "transport-3"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_estnColumn1=Y&q_bbscttSn=20260921153917582"
     },
     {
       "id": "pr-2026-0813",
@@ -449,7 +449,7 @@
         "economy-1",
         "housing-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.news1.kr/local/gyeonggi/6259204"
     }
   ],
   "orgComparison": [

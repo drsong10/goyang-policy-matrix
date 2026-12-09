@@ -29,7 +29,6 @@ BASE_URL = "https://www.goyang.go.kr"
 LIST_URL = "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do"
 DEFAULT_PARAMS = {
     "q_bbsCode": "1090",
-    "q_estnColumn1": "All",
 }
 USER_AGENT = (
     "Mozilla/5.0 (compatible; GoyangPolicyTracker/1.0; "

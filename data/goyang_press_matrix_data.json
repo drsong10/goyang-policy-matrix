@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastUpdated": "2026-12-09",
+    "lastUpdated": "2026-12-08",
     "sourceNote": "민선 9기 민경선 고양특례시장 공약·예산 교차검증 기초자료 및 고양시 예산 읽기(2026.12.8)"
   },
   "policies": [
@@ -305,18 +305,6 @@
   ],
   "pressReleases": [
     {
-      "id": "pr-20261209-09721",
-      "date": "2026-12-09",
-      "dept": "복지정책과",
-      "title": "함께 나누는 마음, 이웃에게 전하는 희망… 고양시사회복지협의회, ‘2026년 희망나눔 감사 행사’ 개최",
-      "summary": "고양특례시청 보도자료(복지정책과) - 원문 링크 참조",
-      "budgets": [],
-      "matchedPolicyIds": [
-        "welfare-1"
-      ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/"
-    },
-    {
       "id": "pr-2026-1202",
       "date": "2026-12-02",
       "dept": "교통정책과·언론홍보담당관",
@@ -331,7 +319,7 @@
         "transport-2",
         "economy-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20261202175953574&q_clCode=-1&q_estnColumn1=All"
     },
     {
       "id": "pr-2026-1128",
@@ -343,7 +331,7 @@
       "matchedPolicyIds": [
         "economy-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "http://www.gybknews.com/10724"
     },
     {
       "id": "pr-2026-1124",
@@ -355,7 +343,7 @@
       "matchedPolicyIds": [
         "housing-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_estnColumn1=Y&q_bbscttSn=20261109132149681"
     },
     {
       "id": "pr-2026-1120",
@@ -379,7 +367,7 @@
         "welfare-1",
         "env-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20261121181337522&q_clCode=-1&q_estnColumn1=All"
     },
     {
       "id": "pr-2026-1026",
@@ -395,7 +383,7 @@
         "welfare-1",
         "env-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20261031224459072&q_clCode=-1&q_estnColumn1=All"
     },
     {
       "id": "pr-2026-1007",
@@ -409,7 +397,7 @@
         "transport-3",
         "economy-2"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "http://www.knewsplaza.com/news/articleView.html?idxno=5469"
     },
     {
       "id": "pr-2026-1001",
@@ -424,7 +412,7 @@
         "housing-1",
         "env-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.mk.co.kr/news/society/12166253"
     },
     {
       "id": "pr-2026-0921",
@@ -441,7 +429,7 @@
       "matchedPolicyIds": [
         "transport-3"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_estnColumn1=Y&q_bbscttSn=20260921153917582"
     },
     {
       "id": "pr-2026-0813",
@@ -461,7 +449,7 @@
         "economy-1",
         "housing-1"
       ],
-      "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+      "url": "https://www.news1.kr/local/gyeonggi/6259204"
     }
   ],
   "orgComparison": [
