@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastUpdated": "2026-12-08",
+    "lastUpdated": "2026-12-09",
     "sourceNote": "민선 9기 민경선 고양특례시장 공약·예산 교차검증 기초자료 및 고양시 예산 읽기(2026.12.8)"
   },
   "policies": [
@@ -296,6 +296,18 @@
     }
   ],
   "pressReleases": [
+    {
+      "id": "pr-20261209-66353",
+      "date": "2026-12-09",
+      "dept": "복지정책과",
+      "title": "함께 나누는 마음, 이웃에게 전하는 희망… 고양시사회복지협의회, ‘2026년 희망나눔 감사 행사’ 개최",
+      "summary": "고양특례시청 보도자료(복지정책과) - 원문 링크 참조",
+      "budgets": [],
+      "matchedPolicyIds": [
+        "welfare-1"
+      ],
+      "url": "https://www.goyang.go.kr/news/user/bbs/"
+    },
     {
       "id": "pr-2026-1202",
       "date": "2026-12-02",
