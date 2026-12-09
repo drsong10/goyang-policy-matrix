@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>민선9기 고양특례시 정책이행 교차검증 시스템</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Noto Sans KR', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    body {
+      word-break: keep-all;
+    }
+    .tab-active {
+      border-bottom: 2px solid #2dd4bf;
+      color: #2dd4bf;
+      font-weight: 600;
+    }
+    .matrix-row {
+      transition: background-color 0.15s ease;
+    }
+    .matrix-row:hover {
+      background-color: #f0fdfa;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h1 class="flex items-center gap-2 text-lg sm:text-xl font-bold text-white">
+            <i data-lucide="shield-check" class="w-5 h-5 text-teal-400 shrink-0"></i>
+            <span>민선9기 고양특례시 정책이행 교차검증 시스템</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-teal-300 font-medium mt-1">
+            선거공보물 · 인수위 백서 · 주간 보도자료 교차검증 매트릭스를 조회할 수 있습니다
+          </p>
+          <p class="text-xs text-slate-400 mt-1" id="headerMeta">
+            기준 시점: 2026년 12월 현재 (민선 9기 2026.7.1 출범 / 매주 일요일 보도자료 업데이트 연동)
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="jsonImportInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-medium transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>주간 JSON 불러오기</span>
+          </label>
+          <input id="jsonImportInput" type="file" accept=".json" class="hidden" />
+          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>CSV 내보내기</span>
+          </button>
+          <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>JSON 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex gap-6 mt-4 border-t border-slate-800 pt-2 overflow-x-auto custom-scroll" aria-label="메인 탭">
+        <button type="button" data-tab="matrix" class="tab-btn tab-active pb-2 text-sm whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          <span>교차검증 매트릭스</span>
+        </button>
+        <button type="button" data-tab="press" class="tab-btn pb-2 text-sm text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="newspaper" class="w-4 h-4"></i>
+          <span>주간 보도자료 &amp; 자동 매칭</span>
+          <span id="pressCountBadge" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-800 text-teal-300">9</span>
+        </button>
+        <button type="button" data-tab="baseline" class="tab-btn pb-2 text-sm text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>조직개편 · 2027 예산 기준선</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Summary KPI Strip (100% Grounded Counts) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6" aria-label="요약 지표">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">교차검증 대상 분야</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="kpiTotalPolicies" class="text-2xl font-bold text-slate-900">8</span>
+          <span class="text-xs text-slate-500">대 핵심 분야 (백서 126개 공약)</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">세부 예산·세목 확인 필요</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="kpiNeedsBudgetCheck" class="text-2xl font-bold text-amber-600">4</span>
+          <span class="text-xs text-slate-500">분야 (본예산 명세서 대조)</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">연동된 고양시 보도자료</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="kpiTotalPress" class="text-2xl font-bold text-teal-700">9</span>
+          <span id="kpiLastUpdated" class="text-xs text-slate-500">기준: 2026.12.02</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">2027 본예산안 총규모</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span class="text-2xl font-bold text-slate-900">3조 4,402억</span>
+          <span class="text-xs text-slate-500">전년 대비 +0.56%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Cross-Check Matrix -->
+    <section id="tab-matrix" class="tab-panel space-y-4">
+      <!-- Filter & Search Bar -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-600 mr-1">분야:</span>
+          <button type="button" data-domain="ALL" class="domain-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-700 text-white transition">전체</button>
+          <button type="button" data-domain="교통" class="domain-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">교통</button>
+          <button type="button" data-domain="경제" class="domain-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">경제</button>
+          <button type="button" data-domain="복지·교육" class="domain-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">복지·교육</button>
+          <button type="button" data-domain="주거·도시" class="domain-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">주거·도시</button>
+          <button type="button" data-domain="환경·안전" class="domain-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">환경·안전</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <select id="statusFilter" aria-label="점검 상태 필터" class="text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="ALL">모든 점검 상태</option>
+            <option value="일부 반영·추진 중">일부 반영·추진 중</option>
+            <option value="용역·행정절차 진행">용역·행정절차 진행</option>
+            <option value="세부 예산 확인 필요">세부 예산 확인 필요</option>
+            <option value="변형·축소 쟁점(시민단체 지적)">변형·축소 쟁점(시민단체 지적)</option>
+          </select>
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+            <input id="matrixSearch" type="text" placeholder="공약·예산·키워드 검색..." class="w-full sm:w-56 pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <button id="resetFiltersBtn" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 transition">초기화</button>
+        </div>
+      </div>
+
+      <!-- Source Attribution Banner -->
+      <div class="bg-slate-100 border border-slate-200 rounded-lg px-4 py-2.5 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <strong class="text-slate-800">출처 기준:</strong>
+          중앙선거관리위원회 제출 5대 핵심 공약(2026.5.29), 「민선9기 고양대전환준비위원회 활동백서」(2026.8.19), 고양시민사회연대회의·고양시민예산정책연구네트워크 백서 분석 토론회(2026.10.12), 고양특례시청 공식 보도자료(2026.8~12)
+        </div>
+        <span class="text-teal-700 font-medium">행을 클릭하면 매칭된 주간 보도자료 및 현장 메모를 점검할 수 있습니다</span>
+      </div>
+
+      <!-- Matrix Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[960px]">
+            <thead>
+              <tr class="bg-slate-800 text-white text-xs">
+                <th class="py-3 px-4 font-semibold w-44">분야 / 핵심 공약</th>
+                <th class="py-3 px-4 font-semibold w-52">① 선거공보물 (원공약)</th>
+                <th class="py-3 px-4 font-semibold w-52">② 인수위 백서 (계획/변형)</th>
+                <th class="py-3 px-4 font-semibold w-64">③ 보도자료·예산 반영 현황</th>
+                <th class="py-3 px-4 font-semibold w-64">④ 교차검증 핵심 체크포인트</th>
+                <th class="py-3 px-4 font-semibold w-44 text-center">점검 구분 / 보도</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody" class="divide-y divide-slate-200 text-xs align-top">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="matrixEmptyState" class="hidden p-10 text-center text-slate-500 text-sm">
+          조건에 일치하는 공약 항목이 없습니다. 필터나 검색어를 초기화해 보세요.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Press Releases & Auto Cross-Matching -->
+    <section id="tab-press" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Left: Add New Press Release / Test Auto-Matching -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-fit">
+          <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-teal-700"></i>
+            <h2 class="text-sm font-bold text-slate-900">신규 보도자료 수동 추가 · 자동 교차매칭</h2>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">
+            매주 일요일 자동 수집 JSON을 불러오거나, 고양시청 보도자료를 직접 입력하면 8대 공약 키워드와 예산 수치를 자동으로 교차매칭합니다.
+          </p>
+          <form id="addPressForm" class="space-y-3">
+            <div>
+              <label for="pressDateInput" class="block text-xs font-medium text-slate-700 mb-1">발표일</label>
+              <input id="pressDateInput" type="date" value="2026-12-08" required class="w-full text-xs rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="pressDeptInput" class="block text-xs font-medium text-slate-700 mb-1">담당부서</label>
+              <input id="pressDeptInput" type="text" placeholder="예: 교통정책과, 예산담당관" class="w-full text-xs rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="pressTitleInput" class="block text-xs font-medium text-slate-700 mb-1">보도자료 제목</label>
+              <input id="pressTitleInput" type="text" required placeholder="예: 고양시, 일산대교 출퇴근 무료화 조례안 입법예고" class="w-full text-xs rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="pressSummaryInput" class="block text-xs font-medium text-slate-700 mb-1">핵심 내용 및 언급 예산·수치</label>
+              <textarea id="pressSummaryInput" rows="3" required placeholder="예: 2027년 7월 시행 목표, 연간 시비 약 19억 원 분담 계획 및 조례 제정 추진" class="w-full text-xs rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+            </div>
+            <div>
+              <label for="pressUrlInput" class="block text-xs font-medium text-slate-700 mb-1">원문 URL (선택)</label>
+              <input id="pressUrlInput" type="url" placeholder="https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?..." class="w-full text-xs rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <button type="submit" class="w-full py-2 px-4 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+              <span>자동 매칭 후 매트릭스에 반영</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Press Releases Feed -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">고양특례시청 보도자료 교차매칭 로그</h2>
+              <p class="text-xs text-slate-500 mt-0.5">출처: 고양특례시 뉴스포털 보도자료 (goyang.go.kr/news) 및 기초자료 정리</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="pressSearchInput" type="text" placeholder="보도자료 검색..." class="text-xs rounded-lg border border-slate-300 px-3 py-1.5 w-44 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <button id="restoreDefaultBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">초기화</button>
+            </div>
+          </div>
+          <div id="pressFeedList" class="space-y-3 max-h-[620px] overflow-y-auto custom-scroll pr-1">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Org Restructuring & 2027 Budget Baseline -->
+    <section id="tab-baseline" class="tab-panel hidden space-y-6">
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-900 mb-1">2027년 고양시 세입 구조 (총 3조 4,402억 원)</h2>
+          <p class="text-xs text-slate-500 mb-4">출처: 고양포럼 시민예산학교 제3강 「고양시 예산 읽기」(2026.12.8) · 재정자립도 31.83%, 재정자주도 49.83%</p>
+          <div class="relative h-64">
+            <canvas id="revenueChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-900 mb-1">2026년 vs 2027년 본예산 주요 증감 (단위: 억 원)</h2>
+          <p class="text-xs text-slate-500 mb-4">출처: 고양포럼 시민예산학교 제3강 · 예비비 289억→110억(-61.9%, 전체의 0.32%)</p>
+          <div class="relative h-64">
+            <canvas id="budgetDiffChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Org Restructuring Comparison Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 bg-slate-50">
+          <h2 class="text-sm font-bold text-slate-900">인수위 조직개편 권고안 (2026.8.19) vs 시의회 통과안 (2026.10.26 가결 / 2027.1.4 시행)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">총 2국 7과 증설, 1사업소 폐지, 정원 48명 증원 (3,528명 → 3,576명)</p>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[700px] text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2.5 px-4 font-semibold w-28">분야</th>
+                <th class="py-2.5 px-4 font-semibold">인수위 활동백서 권고안</th>
+                <th class="py-2.5 px-4 font-semibold">시의회 통과 조직개편안</th>
+                <th class="py-2.5 px-4 font-semibold">교차검증 포인트</th>
+              </tr>
+            </thead>
+            <tbody id="orgTableBody" class="divide-y divide-slate-200">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5-Point Verification Checklist -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">공약·예산 교차검증 필수 점검 체크리스트</h2>
+            <p class="text-xs text-slate-500 mt-0.5">출처: 민선 9기 기초자료 5장 및 시민예산학교 제3강 '4단계 교차검증법'</p>
+          </div>
+          <span id="checklistProgress" class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">0 / 7 점검 완료</span>
+        </div>
+        <div id="checklistContainer" class="space-y-2.5">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detail Drawer Modal -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-2xl h-full overflow-y-auto custom-scroll shadow-2xl flex flex-col">
+      <div class="sticky top-0 bg-slate-900 text-white px-6 py-4 flex items-start justify-between gap-4 z-10">
+        <div>
+          <span id="modalDomainBadge" class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-teal-600 text-white mb-1">분야</span>
+          <h3 id="modalTitle" class="text-base font-bold">공약 제목</h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition" aria-label="닫기">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-5 flex-1 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-800 mb-1.5">① 선거공보물 (원공약)</div>
+            <ul id="modalManifesto" class="list-disc pl-4 space-y-1 text-slate-700"></ul>
+          </div>
+          <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-800 mb-1.5">② 인수위 활동백서 (계획/변형)</div>
+            <ul id="modalWhitepaper" class="list-disc pl-4 space-y-1 text-slate-700"></ul>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-lg bg-teal-50/60 border border-teal-200">
+          <div class="font-bold text-teal-900 mb-1.5">③ 보도자료·예산 반영 현황 (2026 3회 추경 / 2027 본예산안)</div>
+          <ul id="modalBudgetStatus" class="list-disc pl-4 space-y-1 text-slate-800"></ul>
+        </div>
+
+        <div class="p-3.5 rounded-lg bg-amber-50/70 border border-amber-200">
+          <div class="font-bold text-amber-900 mb-1.5">④ 교차검증 핵심 체크포인트</div>
+          <ul id="modalCheckpoints" class="list-disc pl-4 space-y-1 text-slate-800"></ul>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-slate-900 text-sm">연동된 고양시 보도자료 목록</span>
+            <span id="modalMatchedCount" class="text-xs text-teal-700 font-semibold">0건</span>
+          </div>
+          <div id="modalMatchedPress" class="space-y-2"></div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-4">
+          <label for="modalMemoInput" class="block font-bold text-slate-900 mb-1.5">현장 점검 메모 (브라우저 자동 저장)</label>
+          <textarea id="modalMemoInput" rows="3" placeholder="예산서 사업명세서 확인 결과, 시의회 회의록 내용 등을 기록해 두세요..." class="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+          <div class="flex justify-end mt-2">
+            <button id="saveMemoBtn" type="button" class="px-4 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-semibold transition">메모 저장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs px-4 py-2.5 rounded-lg shadow-lg border border-slate-700 flex items-center gap-2">
+    <i data-lucide="info" class="w-4 h-4 text-teal-400"></i>
+    <span id="toastMessage">알림</span>
+  </div>
+
+  <script>
+    /* __GOYANG_DATA_START__ */
+    const INITIAL_DATA = {
+      meta: {
+        lastUpdated: "2026-12-08",
+        sourceNote: "민선 9기 민경선 고양특례시장 공약·예산 교차검증 기초자료 및 고양시 예산 읽기(2026.12.8)"
+      },
+      policies: [
+        {
+          id: "transport-1",
+          domain: "교통",
+          code: "교통①",
+          title: "버스개편 · 편하G버스 · 똑버스",
+          status: "세부 예산 확인 필요",
+          manifesto: [
+            "임기 초 1년 내 버스 노선 전면 개편",
+            "고양형 '편하G버스' 30개 노선 신설",
+            "소외지역 '행복택시' 도입 및 수요응답형 '똑버스' 확대"
+          ],
+          whitepaper: [
+            "24대 추진전략 핵심 과제로 반영",
+            "버스개편·편하G버스·똑버스 연계 추진 명시"
+          ],
+          budgetStatus: [
+            "2027 본예산안: 마을버스 재정지원 110억 원, K-패스 환급 308억 원 반영",
+            "편하G버스·고양형 급행버스 운영비 반영(보도자료상 세부 금액 미공개)",
+            "2026.12.2 보도: 중앙로 BRT 중복 마을버스 14개 노선 조정 및 4권역 단계 개편, 똑버스는 규제유예 등 최소 8개월 소요"
+          ],
+          checkpoints: [
+            "편하G버스 30개 노선 목표 대비 2027 본예산에 실제 몇 개 노선분 운영비가 편성되었는지 사업명세서 세목 확인 필요",
+            "똑버스·행복택시 시비 분담액 반영 여부 점검"
+          ],
+          keywords: ["버스", "편하G", "똑버스", "행복택시", "K-패스", "BRT", "급행버스", "마을버스", "대중교통"]
+        },
+        {
+          id: "transport-2",
+          domain: "교통",
+          code: "교통②",
+          title: "AI 교통신호 · 병목개선 · 일산대교",
+          status: "일부 반영·추진 중",
+          manifesto: [
+            "AI 지능형교통체계(ITS) 신호 고속화",
+            "일산IC 등 주요 IC 직결램프 신설, 장항IC 등 상습 병목구간 좌회전 차로 증설",
+            "일산대교 무료화 추진"
+          ],
+          whitepaper: [
+            "1대 비전 '함께하는 교통혁신' 전략에 반영",
+            "AI스마트모빌리티과 신설 권고"
+          ],
+          budgetStatus: [
+            "2026 실적: 장항사거리 등 병목 6곳 저비용 개선 완료(총 11.2억 원 투입), 2027년까지 7곳 추가 개선",
+            "2027 본예산안: AI 교통신호(15곳) 19.5억 원 + 국토부 AI 실증 공모(AX 스프린트) 70억 원 선정(시비 0원)",
+            "일산대교: 2027.7.1 출퇴근 시간대 무료화 상호협력 합의 동의안 가결(연간 시비 약 19억 원 추산)"
+          ],
+          checkpoints: [
+            "일산대교 통행료 지원(2027년 하반기분 약 9.5억 원 예상)의 2027 본예산 반영 vs 추경 편성 여부 확인",
+            "일산IC 직결램프 등 대규모 도로사업비 미반영 여부 점검"
+          ],
+          keywords: ["AI", "교통신호", "ITS", "병목", "장항사거리", "장항IC", "일산IC", "일산대교", "통행료", "출퇴근"]
+        },
+        {
+          id: "transport-3",
+          domain: "교통",
+          code: "교통③",
+          title: "광역철도망 (인천2호선 · 고양은평선)",
+          status: "용역·행정절차 진행",
+          manifesto: [
+            "인천2호선 고양연장 추진",
+            "고양은평선 일산연장(화수역 신설 검토)",
+            "경의중앙선·교외선 등 철도 접근성 강화"
+          ],
+          whitepaper: [
+            "철도대전환 핵심 과제로 반영",
+            "타 지자체 협의 과제 전담 TF 가동"
+          ],
+          budgetStatus: [
+            "2026 3회 추경·확보: 화수역 사전타당성 용역비 1.5억 원, 교외선 벽제역 용역 1.5억 원+검증비 2,100만 원, 경의중앙선 향동역 실시설계비 5.33억 원",
+            "2027 본예산안: 향동역 신설 타당성 2.5억 원, 선로확충 전략 용역비 2억 원 요청"
+          ],
+          checkpoints: [
+            "인천2호선(총 2조 830억), 고양은평선(총 2,361억) 등 대형 노선은 국·도비 및 예타·국가계획 의존 구간으로 시 본예산에는 소규모 용역비만 반영됨",
+            "KDI 예타 통과 및 제5차 광역교통시행계획 반영 추이 지속 점검"
+          ],
+          keywords: ["철도", "인천2호선", "고양은평선", "화수역", "향동역", "벽제역", "교외선", "경의중앙선", "고양신사선", "예타"]
+        },
+        {
+          id: "economy-1",
+          domain: "경제",
+          code: "경제①",
+          title: "연 1조 지역순환경제 · 고양페이",
+          status: "변형·축소 쟁점(시민단체 지적)",
+          manifesto: [
+            "지역화폐(고양페이) 연 매출 5,000억 원",
+            "공공기관 지역기업 우선구매 2,000억 원, 관내 기업 투자유치(성장펀드) 1,000억 원, 지역건설 참여 2,000억 원",
+            "공정무역도시 인증 추진, 시민주주 특급호텔 건립 및 수익 배당"
+          ],
+          whitepaper: [
+            "시민사회 백서 분석 토론회(2026.10.12) 지적: 고양페이 발행 2027년 250억→2030년 400억으로 후퇴",
+            "공공구매 2,000억→수의계약률 80%로 변형, 1,000억 투자→이차보전·특례보증 대체",
+            "지역건설 2,000억→민간·LH 강제 법적 한계 명시"
+          ],
+          budgetStatus: [
+            "2026 3회 추경: 고양페이 할인비용 24.6억 원(월 한도 10만→20만 원, 12월 한시 40만 원)",
+            "2027 본예산안: 고양페이 77억 원(76.8억, 월 20만 원·8% 인센티브 기준, 발행규모 약 960억 원 추정)",
+            "공정무역도시: 2026.11.28 인증서 수여 완료"
+          ],
+          checkpoints: [
+            "원공약(고양페이 연 5,000억, 1,000억 성장펀드, 시민주주 호텔)과 2027 예산(고양페이 77억, 펀드·호텔 예산 미확인) 간 차이 검증",
+            "지역기업 성장펀드 시 출자금 편성 여부 세목 확인"
+          ],
+          keywords: ["고양페이", "지역화폐", "순환경제", "공정무역", "우선구매", "성장펀드", "시민주주", "특급호텔", "지역건설"]
+        },
+        {
+          id: "economy-2",
+          domain: "경제",
+          code: "경제②",
+          title: "기업유치 · 일산TV · 백석업무빌딩",
+          status: "세부 예산 확인 필요",
+          manifesto: [
+            "경기도 통합 공업물량 최우선 확보(조성원가 공급·면세 혜택)",
+            "일산테크노밸리 조기 활성화, 창릉신도시 자족용지 유치, 경제자유구역·평화경제특구 지정",
+            "백석 업무빌딩에 한국항공대 산학융합센터(MOU) 및 미국 디지펜공과대 국제연구캠퍼스 조성"
+          ],
+          whitepaper: [
+            "항공우주·UAM·자율주행·K-푸드·바이오 등 미래산업 육성",
+            "자족도시실현국→경제산업국 개편, 미래전략담당관·AI전략담당관 신설"
+          ],
+          budgetStatus: [
+            "2027 본예산안: 행신동 기업입주시설 73억 원, 고양산업진흥원 74억 원, IP융복합 콘텐츠 48억 원",
+            "2026.10.7 시정회의: 일산테크노밸리 수의계약 법적 근거 부재로 현재 계약 필지 1곳, 법령 개정 건의 중",
+            "경제자유구역 2027년 지정 목표 추진"
+          ],
+          checkpoints: [
+            "백석업무빌딩 항공대 산학융합센터·디지펜공과대 국제캠퍼스 임대·리모델링·유치 지원 예산 편성 여부 확인",
+            "일산테크노밸리 분양률 및 접경지역 공업물량 규제 제외 시행령 개정 진행 점검"
+          ],
+          keywords: ["기업유치", "일산테크노밸리", "경제자유구역", "평화경제특구", "백석", "항공대", "디지펜", "공업물량", "K-컬처밸리", "미래산업"]
+        },
+        {
+          id: "welfare-1",
+          domain: "복지·교육",
+          code: "복지·교육",
+          title: "기본소득 · 통합돌봄 · 교육인프라",
+          status: "세부 예산 확인 필요",
+          manifesto: [
+            "기본소득 및 청년기본소득(만 24세 연 최대 100만 원 복원) 단계적 확대",
+            "재가(在家) 중심 지역사회 통합돌봄 체계 구축, 작은도서관 돌봄·봉사 공공거점 활용",
+            "항공과학고 설립, 특성화고 항공정비과 신설"
+          ],
+          whitepaper: [
+            "통합돌봄국 신설 권고 및 총사업비 75억 8,400만 원 제시(세부 산출근거·인력 명세 불명확 지적)",
+            "고양통합돌봄센터 구축, 기본소득·청년정책 단계 확대"
+          ],
+          budgetStatus: [
+            "조직개편: '통합돌봄국' 신설 무산 → 시민복지국 산하 '통합돌봄과' 신설",
+            "2027 본예산안: 사회복지 일반회계 1조 7,007억 원(56.7%), 어린이집 교사 대 아동 비율 개선 144억 원(신규), 학교급식 319억 원(추경 전 필요분 일부 반영)+친환경 70억 원, 교복 18억 원, 초등돌봄 14억 원"
+          ],
+          checkpoints: [
+            "청년기본소득 복원 예산, 통합돌봄 신규 사업비(75.84억), 작은도서관·마을공동체 복원 예산의 2027 본예산 세목 확인",
+            "법정·의무적 지출 성격의 학교 무상급식비 일부 추경 이월 적정성 점검"
+          ],
+          keywords: ["기본소득", "청년기본소득", "통합돌봄", "작은도서관", "항공과학고", "학교급식", "무상급식", "사회복지", "장애인", "어린이집"]
+        },
+        {
+          id: "housing-1",
+          domain: "주거·도시",
+          code: "주거·도시",
+          title: "원당 신청사 원안 · 1기 신도시 재건축",
+          status: "용역·행정절차 진행",
+          manifesto: [
+            "원당 고양시청사 원안 건립",
+            "1기 신도시(일산) 아파트 용적률 350% 상향, 다가구 밀집지역 용적률 180% 상향",
+            "재건축·재개발 신속 추진"
+          ],
+          whitepaper: [
+            "원당 신청사 조속 추진 명시",
+            "일산 신도시 기준용적률 350% 상향 재정비 반영"
+          ],
+          budgetStatus: [
+            "원당 신청사: 타당성 재조사 패스트트랙 건의(2028 상반기 착공 목표). 기존 중기지방재정계획상 3,158억 원(물가상승 시 4,000억+α 전망), 2027 본예산 주요 목록에 확정 공사비 미제시",
+            "일산 재건축: 2026 3회 추경 용역비 확보 → 11.6 '2035 노후계획도시정비기본계획 재정비' 용역 착수(2027 하반기 완료 목표), 11.24 백송마을 통합재건축 추진위 승인"
+          ],
+          checkpoints: [
+            "신청사 원안 건립 최종 총사업비, 신청사건립기금 잔액 및 연차별 적립 계획 확인",
+            "백석업무빌딩 미사용에 따른 유지관리·매몰 비용 교차검증"
+          ],
+          keywords: ["신청사", "원당", "1기 신도시", "노후계획도시", "용적률", "재건축", "재개발", "백송마을", "정비기본계획"]
+        },
+        {
+          id: "env-1",
+          domain: "환경·안전",
+          code: "환경·안전",
+          title: "햇빛연금 · 재난안전 컨트롤타워 · 산황산",
+          status: "세부 예산 확인 필요",
+          manifesto: [
+            "태양광 발전 수익을 시민에게 전액 환원하는 '햇빛연금' 도입",
+            "재난안전 컨트롤타워(재난안전관) 설치",
+            "주민자치회·마을공동체 지원 대폭 확대"
+          ],
+          whitepaper: [
+            "산황산 골프장 재검토 및 치유의 숲 조성(즉시 추진 과제 명시)",
+            "재난안전 전담국 신설 또는 안전건설국 강화 권고"
+          ],
+          budgetStatus: [
+            "조직개편: 안전건설국 신설(통과, 재난 예방 및 도로·시설물 관리 통합)",
+            "2027 본예산안: 전기차 구매지원 313억 원, 침수예방 162억 원, 스마트시티센터 90억 원, 시설안전 45억 원, 독곶천 19억 원, GPR 지반조사 16억 원, 주민참여예산 52건 23.09억 원"
+          ],
+          checkpoints: [
+            "햇빛연금 관련 예산(부지 확보·태양광 설비·배당 시스템 설계 등)의 2027 본예산 반영 여부 확인",
+            "산황산 골프장 행정조치 현황 및 예비비 축소(289억→110억, -61.9%)에 따른 재난 대응 여력 점검"
+          ],
+          keywords: ["햇빛연금", "태양광", "재난안전", "안전건설국", "산황산", "침수예방", "전기차", "주민참여예산", "GPR", "치유의 숲"]
+        }
+      ],
+      pressReleases: [
+        {
+          id: "pr-2026-1202",
+          date: "2026-12-02",
+          dept: "교통정책과·언론홍보담당관",
+          title: "생중계 시정회의: 출퇴근 30분 단축 3박자 점검",
+          summary: "장항사거리 등 병목 6곳 개선 완료(총 11억 2,000만 원), 2027년까지 7곳 추가. 국토부 AI 실증 공모 2건 선정(약 70억 원, 시비 부담 없음). 중앙로 BRT 중복 마을버스 14개 노선 조정, 고양형 급행버스 신설. 12월 고양페이 월 충전 한도 40만 원 한시 상향.",
+          budgets: ["11억 2,000만 원", "70억 원"],
+          matchedPolicyIds: ["transport-1", "transport-2", "economy-1"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-1128",
+          date: "2026-11-28",
+          dept: "소상공인지원과",
+          title: "공정무역도시 인증서 수여",
+          summary: "민선 9기 공약(공약 2 세부과제) 이행 성과로 공정무역도시 인증 획득.",
+          budgets: [],
+          matchedPolicyIds: ["economy-1"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-1124",
+          date: "2026-11-24",
+          dept: "신도시정비과",
+          title: "노후계획도시 정비기본계획 재정비 착수 및 백송마을 추진위 승인",
+          summary: "11.6 '2035 고양 노후계획도시정비기본계획(일산 신도시) 재정비' 용역 착수(기준용적률 상향 공약 반영, 2027 하반기 완료 목표). 11.24 백송마을(1·2·3·5단지) 통합재건축 조합설립추진위원회 승인(고시 제2026-312호).",
+          budgets: [],
+          matchedPolicyIds: ["housing-1"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-1120",
+          date: "2026-11-20",
+          dept: "예산담당관",
+          title: "2027년도 본예산안 3조 4,402억 원 편성·제출",
+          summary: "총 3조 4,402억 원(+0.56%, 일반회계 2조 9,989억, 특별회계 4,413억). 사회복지 1조 7,007억, K-패스 308억, 전기차 313억, 침수예방 162억, 어린이집 교사비율 개선 144억, 마을버스 110억, 고양페이 77억, 고양산업진흥원 74억, 행신동 기업입주시설 73억, AI 교통신호 19.5억 등 편성.",
+          budgets: ["3조 4,402억 원", "308억 원", "144억 원", "110억 원", "77억 원", "19.5억 원"],
+          matchedPolicyIds: ["transport-1", "transport-2", "economy-1", "economy-2", "welfare-1", "env-1"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-1026",
+          date: "2026-10-26",
+          dept: "행정지원과·도로정책과",
+          title: "조직개편안 통과 및 일산대교 통행료 지원 합의 동의안 가결",
+          summary: "2국 7과 증설 및 48명 증원(2027.1.4 가동). 일산대교 출퇴근 시간대 무료화 상호협력 합의 동의안 통과(2027.7.1 시행 목표, 경기도 50%+고양·김포·파주 50% 분담, 고양시 연 약 19억 원 추산).",
+          budgets: ["19억 원"],
+          matchedPolicyIds: ["transport-2", "welfare-1", "env-1"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-1007",
+          date: "2026-10-07",
+          dept: "기획정책관",
+          title: "생중계 시정회의: 규제개혁·제도개선 점검",
+          summary: "접경지역 산단 공업물량 규제 제외 시행령 개정 건의. 일산테크노밸리 조성원가 공급·수의계약 법적 근거 부재로 계약 필지 1곳에 그쳐 법령 개정 건의. 고양신사선 은평구 TF, 똑버스 규제 유예 최소 8개월 소요 적극 신청 지시.",
+          budgets: [],
+          matchedPolicyIds: ["transport-1", "transport-3", "economy-2"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-1001",
+          date: "2026-10-01",
+          dept: "신청사건립단·예산담당관",
+          title: "2027년 국비 증액 및 신청사 신속 추진 건의",
+          summary: "국회 예결위원장·행안위원장 면담: 원당 고양시청사 원안 건립 타당성 재조사 패스트트랙(2028 상반기 착공 목표) 건의 및 재해예방 등 국비 153억 원 증액 요청.",
+          budgets: ["153억 원"],
+          matchedPolicyIds: ["housing-1", "env-1"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-0921",
+          date: "2026-09-21",
+          dept: "철도교통과",
+          title: "철도공약 이행 속도전",
+          summary: "인천2호선 고양연장(총 2조 830억) KDI 예타 통과 집중. 고양은평선 일산연장(총 2,361억) 및 화수역 사전타당성 용역비 1.5억 확보. 교외선 벽제역 용역 1.5억+검증비 2,100만 원, 경의중앙선 향동역 실시설계비 5.33억 확보.",
+          budgets: ["2조 830억 원", "2,361억 원", "5억 3,300만 원", "1.5억 원"],
+          matchedPolicyIds: ["transport-3"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        },
+        {
+          id: "pr-2026-0813",
+          date: "2026-08-13",
+          dept: "예산담당관",
+          title: "2026년도 제3회 추가경정예산안 제출 (민선 9기 첫 추경)",
+          summary: "총규모 3조 7,818억 원(+1,828억). 통합재정안정화기금 397억 5,500만 원 융자 전출(연 2.5%). K-패스 173.9억, 마을버스 35억, 고양페이 할인 24.6억, 노후계획도시정비 용역비, 화수역 사전타당성 1.5억 등 편성.",
+          budgets: ["3조 7,818억 원", "397억 5,500만 원", "173.9억 원", "24.6억 원"],
+          matchedPolicyIds: ["transport-1", "transport-3", "economy-1", "housing-1"],
+          url: "https://www.goyang.go.kr/news/user/bbs/BD_selectBbsList.do?q_bbsCode=1090&q_estnColumn1=All"
+        }
+      ],
+      orgComparison: [
+        {
+          area: "복지·돌봄",
+          whitepaper: "사회복지국을 '복지국'과 '통합돌봄국'(통합돌봄과·노인·장애인 배치)으로 분국 권고",
+          passed: "'통합돌봄국' 신설 무산. '시민복지국'과 '교육가족국'으로 분리, 시민복지국 산하 '통합돌봄과' 신설",
+          point: "국 단위 전담 컨트롤타워가 과 단위로 축소됨"
+        },
+        {
+          area: "재난안전",
+          whitepaper: "분산된 안전 기능을 통합한 재난안전 전담국 신설 또는 안전건설국 강화",
+          passed: "안전건설국 신설(재난 예방 및 도로·시설물 관리 통합)",
+          point: "권고안 상당 부분 반영"
+        },
+        {
+          area: "미래산업·AI",
+          whitepaper: "시장 직속 AI담당관, AI스마트모빌리티과 신설, 글로벌 문화산업도시 추진단",
+          passed: "자족도시실현국→경제산업국 개편, 시장 직속 미래전략담당관·AI전략담당관·문화산업과 배치",
+          point: "총 2국 7과 증설, 1사업소 폐지, 정원 48명 증원(3,528→3,576명)"
+        },
+        {
+          area: "인력·보좌관",
+          whitepaper: "복지정책보좌관(6급 상당)·재난안전정책보좌관 배치 및 정규조직 권한 강화",
+          passed: "보좌관 직급 하향(5급 제안→6급 배치), 법정 필수인력 270명 중 약 50명 미충원 상태",
+          point: "증원 인건비 부담 및 전문인력 실제 충원 여부 점검 필요"
+        }
+      ],
+      checklist: [
+        { id: "chk-1", text: "1. 자체 가용재원 한계 점검: 일반회계 증가분 1,251억 중 91%(1,140억)가 국·도비 보조금이며, 통합재정안정화기금 397.55억 융자 상환 계획 대조" },
+        { id: "chk-2", text: "2. 「민선 9기 공약실천계획(연차별 재정투자계획)」 시 홈페이지 최종 공표 여부 및 본예산 사업명세서 1:1 대조" },
+        { id: "chk-3", text: "3. 본예산 '쪼개기 편성(추경 이월)' 검증: 학교 무상급식비 및 행정복지센터 공사비 미달 편성 적정성 확인" },
+        { id: "chk-4", text: "4. '말(보도자료) vs 돈(예산서)' 중점 7대 세목 확인: 편하G버스·일산대교·청년기본소득·통합돌봄·성장펀드·햇빛연금·원당 신청사 기금" },
+        { id: "chk-5", text: "5. 예비비 0.32% 축소(289억→110억, -61.9%)에 따른 재난 대응 완충 여력 및 목적 외 전용 여부 감시" },
+        { id: "chk-6", text: "6. 4단계 교차검증법 적용: ① 공보 공약 선정 → ② 성과계획서 지표 확인 → ③ 사업명세서 단가·수량 확인 → ④ 첨부서류 대조" },
+        { id: "chk-7", text: "7. 매주 일요일 고양특례시 뉴스포털(goyang.go.kr/news) 신규 보도자료 업데이트 및 매트릭스 반영 점검" }
+      ]
+    };
+    /* __GOYANG_DATA_END__ */
+
+    const STORAGE_KEY_STATE = "goyang_policy_matrix_v1_state";
+    const STORAGE_KEY_MEMOS = "goyang_policy_matrix_v1_memos";
+    const STORAGE_KEY_CHECKS = "goyang_policy_matrix_v1_checks";
+
+    let appState = structuredClone(INITIAL_DATA);
+    let userMemos = {};
+    let userChecks = {};
+    let activeDomain = "ALL";
+    let activeStatus = "ALL";
+    let searchQuery = "";
+    let pressSearchQuery = "";
+    let activeModalPolicyId = null;
+    let chartsInitialized = false;
+
+    function loadPersistedState() {
+      try {
+        const savedState = localStorage.getItem(STORAGE_KEY_STATE);
+        if (savedState) {
+          const parsed = JSON.parse(savedState);
+          if (parsed && Array.isArray(parsed.policies) && Array.isArray(parsed.pressReleases)) {
+            appState = parsed;
+          }
+        }
+        const savedMemos = localStorage.getItem(STORAGE_KEY_MEMOS);
+        if (savedMemos) userMemos = JSON.parse(savedMemos) || {};
+        const savedChecks = localStorage.getItem(STORAGE_KEY_CHECKS);
+        if (savedChecks) userChecks = JSON.parse(savedChecks) || {};
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(appState));
+        localStorage.setItem(STORAGE_KEY_MEMOS, JSON.stringify(userMemos));
+        localStorage.setItem(STORAGE_KEY_CHECKS, JSON.stringify(userChecks));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const toastMessage = document.getElementById("toastMessage");
+      toastMessage.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 3200);
+    }
+
+    function getStatusBadgeClass(status) {
+      switch (status) {
+        case "일부 반영·추진 중":
+          return "bg-teal-100 text-teal-800 border border-teal-200";
+        case "용역·행정절차 진행":
+          return "bg-sky-100 text-sky-800 border border-sky-200";
+        case "세부 예산 확인 필요":
+          return "bg-amber-100 text-amber-800 border border-amber-200";
+        case "변형·축소 쟁점(시민단체 지적)":
+          return "bg-rose-100 text-rose-800 border border-rose-200";
+        default:
+          return "bg-slate-100 text-slate-700 border border-slate-200";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateKPIs() {
+      document.getElementById("kpiTotalPolicies").textContent = appState.policies.length;
+      const budgetCheckCount = appState.policies.filter(p => p.status === "세부 예산 확인 필요").length;
+      document.getElementById("kpiNeedsBudgetCheck").textContent = budgetCheckCount;
+      document.getElementById("kpiTotalPress").textContent = appState.pressReleases.length;
+      document.getElementById("pressCountBadge").textContent = appState.pressReleases.length;
+      const latestDate = appState.pressReleases.length
+        ? appState.pressReleases.map(r => r.date).sort().reverse()[0]
+        : appState.meta.lastUpdated;
+      document.getElementById("kpiLastUpdated").textContent = `최신 보도: ${latestDate}`;
+      document.getElementById("headerMeta").textContent =
+        `기준 시점: ${appState.meta.lastUpdated} 업데이트 · 연동 보도자료 ${appState.pressReleases.length}건 (매주 일요일 자동 갱신 지원)`;
+    }
+
+    function renderMatrix() {
+      const tbody = document.getElementById("matrixTableBody");
+      const emptyState = document.getElementById("matrixEmptyState");
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = appState.policies.filter(p => {
+        if (activeDomain !== "ALL" && p.domain !== activeDomain) return false;
+        if (activeStatus !== "ALL" && p.status !== activeStatus) return false;
+        if (q) {
+          const hay = [
+            p.code, p.domain, p.title, p.status,
+            ...p.manifesto, ...p.whitepaper, ...p.budgetStatus, ...p.checkpoints, ...p.keywords
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      tbody.innerHTML = filtered.map(p => {
+        const matchedPress = appState.pressReleases.filter(pr => pr.matchedPolicyIds.includes(p.id));
+        const hasMemo = Boolean(userMemos[p.id] && userMemos[p.id].trim());
+        return `
+          <tr class="matrix-row cursor-pointer" data-policy-id="${escapeHtml(p.id)}">
+            <td class="py-3.5 px-4">
+              <div class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px] mb-1">${escapeHtml(p.code)}</div>
+              <div class="font-bold text-slate-900 text-xs leading-snug">${escapeHtml(p.title)}</div>
+              ${hasMemo ? `<div class="mt-1.5 inline-flex items-center gap-1 text-[11px] text-teal-700 font-medium"><i data-lucide="sticky-note" class="w-3 h-3"></i>메모 있음</div>` : ""}
+            </td>
+            <td class="py-3.5 px-4 text-slate-700">
+              <ul class="list-disc pl-3.5 space-y-1">
+                ${p.manifesto.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+              </ul>
+            </td>
+            <td class="py-3.5 px-4 text-slate-700">
+              <ul class="list-disc pl-3.5 space-y-1">
+                ${p.whitepaper.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+              </ul>
+            </td>
+            <td class="py-3.5 px-4 text-slate-800 bg-teal-50/30">
+              <ul class="list-disc pl-3.5 space-y-1">
+                ${p.budgetStatus.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+              </ul>
+            </td>
+            <td class="py-3.5 px-4 text-slate-800 bg-amber-50/30">
+              <ul class="list-disc pl-3.5 space-y-1">
+                ${p.checkpoints.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+              </ul>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="inline-block px-2 py-1 rounded-md text-[11px] font-semibold leading-tight ${getStatusBadgeClass(p.status)}">
+                ${escapeHtml(p.status)}
+              </span>
+              <div class="mt-2 text-[11px] text-slate-500">
+                연동 보도 <strong class="text-teal-700">${matchedPress.length}건</strong>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    function renderPressFeed() {
+      const container = document.getElementById("pressFeedList");
+      const q = pressSearchQuery.trim().toLowerCase();
+      const sorted = [...appState.pressReleases].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const filtered = sorted.filter(pr => {
+        if (!q) return true;
+        return [pr.title, pr.summary, pr.dept, pr.date].join(" ").toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">일치하는 보도자료가 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(pr => {
+        const policyBadges = (pr.matchedPolicyIds || []).map(pid => {
+          const pol = appState.policies.find(p => p.id === pid);
+          return pol
+            ? `<button type="button" data-open-policy="${escapeHtml(pol.id)}" class="px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-medium transition">${escapeHtml(pol.code)} ${escapeHtml(pol.title.split("·")[0].trim())}</button>`
+            : "";
+        }).join("");
+
+        const budgetBadges = (pr.budgets || []).map(b =>
+          `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">${escapeHtml(b)}</span>`
+        ).join("");
+
+        return `
+          <article class="p-4 rounded-xl border border-slate-200 hover:border-teal-300 transition bg-slate-50/40">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                <span class="font-semibold text-slate-700">${escapeHtml(pr.date)}</span>
+                <span>·</span>
+                <span>${escapeHtml(pr.dept || "고양특례시청")}</span>
+              </div>
+              ${pr.url ? `<a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-teal-700 hover:underline font-medium">원문 보기 <i data-lucide="external-link" class="w-3 h-3"></i></a>` : ""}
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 mb-1">${escapeHtml(pr.title)}</h3>
+            <p class="text-xs text-slate-700 leading-relaxed mb-2.5">${escapeHtml(pr.summary)}</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${policyBadges || `<span class="text-[11px] text-slate-400">매칭된 핵심 공약 없음</span>`}
+              ${budgetBadges}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    function renderOrgAndChecklist() {
+      const orgBody = document.getElementById("orgTableBody");
+      orgBody.innerHTML = appState.orgComparison.map(row => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(row.area)}</td>
+          <td class="py-3 px-4 text-slate-700">${escapeHtml(row.whitepaper)}</td>
+          <td class="py-3 px-4 text-slate-800">${escapeHtml(row.passed)}</td>
+          <td class="py-3 px-4 text-amber-900 bg-amber-50/40 font-medium">${escapeHtml(row.point)}</td>
+        </tr>
+      `).join("");
+
+      const chkContainer = document.getElementById("checklistContainer");
+      let doneCount = 0;
+      chkContainer.innerHTML = appState.checklist.map(item => {
+        const checked = Boolean(userChecks[item.id]);
+        if (checked) doneCount++;
+        return `
+          <label class="flex items-start gap-3 p-3 rounded-lg border ${checked ? "bg-teal-50/60 border-teal-200" : "bg-slate-50/50 border-slate-200"} cursor-pointer hover:border-teal-300 transition">
+            <input type="checkbox" data-check-id="${escapeHtml(item.id)}" ${checked ? "checked" : ""} class="mt-0.5 rounded text-teal-600 focus:ring-teal-500" />
+            <span class="text-xs leading-relaxed ${checked ? "line-through text-slate-500" : "text-slate-800"}">${escapeHtml(item.text)}</span>
+          </label>
+        `;
+      }).join("");
+
+      document.getElementById("checklistProgress").textContent = `${doneCount} / ${appState.checklist.length} 점검 완료`;
+    }
+
+    function initCharts() {
+      if (chartsInitialized) return;
+      chartsInitialized = true;
+
+      const revCtx = document.getElementById("revenueChart").getContext("2d");
+      new Chart(revCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["보조금(국·도비) 42.66%", "지방세 23.63%", "세외수입 10.68%", "교부세 8.23%", "조정교부금 7.46%", "보전수입 등 7.34%"],
+          datasets: [{
+            data: [14676, 8130, 3674, 2830, 2567, 2526],
+            backgroundColor: ["#0f766e", "#0284c7", "#6366f1", "#f59e0b", "#64748b", "#cbd5e1"],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "right", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.label}: ${ctx.raw.toLocaleString()}억 원`
+              }
+            }
+          }
+        }
+      });
+
+      const diffCtx = document.getElementById("budgetDiffChart").getContext("2d");
+      new Chart(diffCtx, {
+        type: "bar",
+        data: {
+          labels: ["사회복지", "산업", "교통", "예비비", "체육"],
+          datasets: [{
+            label: "전년 대비 증감(억 원)",
+            data: [1371, -748, -363, -179, -92],
+            backgroundColor: ctx => ctx.raw >= 0 ? "#0f766e" : "#e11d48",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.raw > 0 ? "+" : ""}${ctx.raw.toLocaleString()}억 원`
+              }
+            }
+          },
+          scales: {
+            y: {
+              grid: { color: "#e2e8f0" },
+              ticks: { font: { size: 11 } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function openPolicyModal(policyId) {
+      const p = appState.policies.find(item => item.id === policyId);
+      if (!p) return;
+      activeModalPolicyId = policyId;
+
+      document.getElementById("modalDomainBadge").textContent = `${p.code} · ${p.status}`;
+      document.getElementById("modalTitle").textContent = p.title;
+      document.getElementById("modalManifesto").innerHTML = p.manifesto.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+      document.getElementById("modalWhitepaper").innerHTML = p.whitepaper.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+      document.getElementById("modalBudgetStatus").innerHTML = p.budgetStatus.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+      document.getElementById("modalCheckpoints").innerHTML = p.checkpoints.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+
+      const matched = appState.pressReleases
+        .filter(pr => pr.matchedPolicyIds.includes(p.id))
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+      document.getElementById("modalMatchedCount").textContent = `${matched.length}건`;
+      document.getElementById("modalMatchedPress").innerHTML = matched.length
+        ? matched.map(pr => `
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 mb-1">
+                <span class="font-semibold text-slate-700">${escapeHtml(pr.date)} · ${escapeHtml(pr.dept || "고양특례시청")}</span>
+                ${pr.url ? `<a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer" class="text-teal-700 hover:underline">원문</a>` : ""}
+              </div>
+              <div class="font-bold text-slate-900 mb-1">${escapeHtml(pr.title)}</div>
+              <div class="text-slate-700 leading-relaxed">${escapeHtml(pr.summary)}</div>
+            </div>
+          `).join("")
+        : `<div class="p-4 rounded-lg border border-dashed border-slate-300 text-slate-500 text-center">아직 매칭된 보도자료가 없습니다.</div>`;
+
+      document.getElementById("modalMemoInput").value = userMemos[p.id] || "";
+      document.getElementById("detailModal").classList.remove("hidden");
+    }
+
+    function closePolicyModal() {
+      document.getElementById("detailModal").classList.add("hidden");
+      activeModalPolicyId = null;
+    }
+
+    function autoMatchPress(title, summary) {
+      const text = `${title} ${summary}`.toLowerCase();
+      const matchedIds = [];
+      appState.policies.forEach(p => {
+        const hit = p.keywords.some(kw => text.includes(kw.toLowerCase()));
+        if (hit) matchedIds.push(p.id);
+      });
+      const budgetMatches = summary.match(/\d[\d,\.]*\s*(조|억|만)\s*원?/g) || [];
+      return { matchedIds, budgets: [...new Set(budgetMatches)].slice(0, 6) };
+    }
+
+    function exportCsv() {
+      const headers = ["분야코드", "핵심공약", "점검상태", "선거공보물(원공약)", "인수위백서(계획/변형)", "보도자료·예산반영현황", "교차검증체크포인트", "연동보도건수", "현장메모"];
+      const rows = appState.policies.map(p => {
+        const cnt = appState.pressReleases.filter(pr => pr.matchedPolicyIds.includes(p.id)).length;
+        return [
+          p.code,
+          p.title,
+          p.status,
+          p.manifesto.join(" / "),
+          p.whitepaper.join(" / "),
+          p.budgetStatus.join(" / "),
+          p.checkpoints.join(" / "),
+          String(cnt),
+          userMemos[p.id] || ""
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `goyang_policy_matrix_${appState.meta.lastUpdated}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("교차검증 매트릭스 CSV 파일이 다운로드되었습니다.");
+    }
+
+    function exportJson() {
+      const payload = {
+        ...appState,
+        userMemos,
+        userChecks
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `goyang_press_matrix_data_${appState.meta.lastUpdated}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("현재 매트릭스 데이터가 JSON으로 저장되었습니다.");
+    }
+
+    // Event Listeners
+    document.addEventListener("DOMContentLoaded", () => {
+      loadPersistedState();
+      updateKPIs();
+      renderMatrix();
+      renderPressFeed();
+      renderOrgAndChecklist();
+      lucide.createIcons();
+
+      // Tab Switching
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-tab");
+          document.querySelectorAll(".tab-btn").forEach(b => {
+            b.classList.remove("tab-active", "text-white");
+            b.classList.add("text-slate-400");
+          });
+          btn.classList.add("tab-active");
+          btn.classList.remove("text-slate-400");
+
+          document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.add("hidden"));
+          document.getElementById(`tab-${target}`).classList.remove("hidden");
+
+          if (target === "baseline") {
+            initCharts();
+          }
+        });
+      });
+
+      // Domain Filter Chips
+      document.querySelectorAll(".domain-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          activeDomain = chip.getAttribute("data-domain");
+          document.querySelectorAll(".domain-chip").forEach(c => {
+            c.classList.remove("bg-teal-700", "text-white");
+            c.classList.add("bg-slate-100", "text-slate-700");
+          });
+          chip.classList.add("bg-teal-700", "text-white");
+          chip.classList.remove("bg-slate-100", "text-slate-700");
+          renderMatrix();
+        });
+      });
+
+      // Status & Search Filters
+      document.getElementById("statusFilter").addEventListener("change", e => {
+        activeStatus = e.target.value;
+        renderMatrix();
+      });
+
+      document.getElementById("matrixSearch").addEventListener("input", e => {
+        searchQuery = e.target.value;
+        renderMatrix();
+      });
+
+      document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+        activeDomain = "ALL";
+        activeStatus = "ALL";
+        searchQuery = "";
+        document.getElementById("statusFilter").value = "ALL";
+        document.getElementById("matrixSearch").value = "";
+        document.querySelectorAll(".domain-chip").forEach(c => {
+          const isAll = c.getAttribute("data-domain") === "ALL";
+          c.classList.toggle("bg-teal-700", isAll);
+          c.classList.toggle("text-white", isAll);
+          c.classList.toggle("bg-slate-100", !isAll);
+          c.classList.toggle("text-slate-700", !isAll);
+        });
+        renderMatrix();
+      });
+
+      // Row click delegation for Matrix
+      document.getElementById("matrixTableBody").addEventListener("click", e => {
+        const row = e.target.closest("tr[data-policy-id]");
+        if (row) openPolicyModal(row.getAttribute("data-policy-id"));
+      });
+
+      // Badge click delegation inside Press Feed
+      document.getElementById("pressFeedList").addEventListener("click", e => {
+        const btn = e.target.closest("button[data-open-policy]");
+        if (btn) openPolicyModal(btn.getAttribute("data-open-policy"));
+      });
+
+      // Modal Controls
+      document.getElementById("closeModalBtn").addEventListener("click", closePolicyModal);
+      document.getElementById("detailModal").addEventListener("click", e => {
+        if (e.target.id === "detailModal") closePolicyModal();
+      });
+      document.getElementById("saveMemoBtn").addEventListener("click", () => {
+        if (!activeModalPolicyId) return;
+        userMemos[activeModalPolicyId] = document.getElementById("modalMemoInput").value;
+        persistState();
+        renderMatrix();
+        showToast("현장 점검 메모가 저장되었습니다.");
+      });
+
+      // Manual Press Release Form
+      document.getElementById("addPressForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const date = document.getElementById("pressDateInput").value;
+        const dept = document.getElementById("pressDeptInput").value.trim() || "고양특례시청";
+        const title = document.getElementById("pressTitleInput").value.trim();
+        const summary = document.getElementById("pressSummaryInput").value.trim();
+        const url = document.getElementById("pressUrlInput").value.trim();
+        if (!title || !summary) return;
+
+        const { matchedIds, budgets } = autoMatchPress(title, summary);
+        const newItem = {
+          id: `pr-manual-${Date.now()}`,
+          date,
+          dept,
+          title,
+          summary,
+          budgets,
+          matchedPolicyIds: matchedIds,
+          url
+        };
+
+        appState.pressReleases.unshift(newItem);
+        appState.meta.lastUpdated = date;
+        persistState();
+        updateKPIs();
+        renderMatrix();
+        renderPressFeed();
+
+        document.getElementById("addPressForm").reset();
+        document.getElementById("pressDateInput").value = date;
+        showToast(`보도자료 등록 완료 (${matchedIds.length}개 공약 분야 자동 매칭)`);
+      });
+
+      // Press Search & Restore Default
+      document.getElementById("pressSearchInput").addEventListener("input", e => {
+        pressSearchQuery = e.target.value;
+        renderPressFeed();
+      });
+
+      document.getElementById("restoreDefaultBtn").addEventListener("click", () => {
+        appState = structuredClone(INITIAL_DATA);
+        persistState();
+        updateKPIs();
+        renderMatrix();
+        renderPressFeed();
+        showToast("초기 기준 데이터로 복원되었습니다.");
+      });
+
+      // Checklist delegation
+      document.getElementById("checklistContainer").addEventListener("change", e => {
+        const input = e.target.closest("input[data-check-id]");
+        if (!input) return;
+        userChecks[input.getAttribute("data-check-id")] = input.checked;
+        persistState();
+        renderOrgAndChecklist();
+      });
+
+      // JSON Import (from weekly Sunday Python script)
+      document.getElementById("jsonImportInput").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (Array.isArray(imported.pressReleases)) {
+              if (Array.isArray(imported.policies) && imported.policies.length > 0) {
+                appState.policies = imported.policies;
+              }
+              // Merge new press releases without duplicates by title+date
+              const existingKeys = new Set(appState.pressReleases.map(r => `${r.date}|${r.title}`));
+              let added = 0;
+              imported.pressReleases.forEach(item => {
+                const key = `${item.date}|${item.title}`;
+                if (!existingKeys.has(key)) {
+                  const matched = item.matchedPolicyIds && item.matchedPolicyIds.length
+                    ? item.matchedPolicyIds
+                    : autoMatchPress(item.title, item.summary || "").matchedIds;
+                  appState.pressReleases.unshift({ ...item, matchedPolicyIds: matched });
+                  existingKeys.add(key);
+                  added++;
+                }
+              });
+              if (imported.meta && imported.meta.lastUpdated) {
+                appState.meta.lastUpdated = imported.meta.lastUpdated;
+              }
+              persistState();
+              updateKPIs();
+              renderMatrix();
+              renderPressFeed();
+              showToast(`주간 JSON 반영 완료 (신규 보도자료 ${added}건 추가)`);
+            } else {
+              showToast("올바른 goyang_press_matrix_data.json 형식이 아닙니다.");
+            }
+          } catch (err) {
+            showToast("JSON 파일을 읽는 중 오류가 발생했습니다.");
+          }
+        };
+        reader.readAsText(file, "utf-8");
+        e.target.value = "";
+      });
+
+      // Exports
+      document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+      document.getElementById("exportJsonBtn").addEventListener("click", exportJson);
+    });
+  </script>
+</body>
+</html>
