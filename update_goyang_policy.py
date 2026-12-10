@@ -121,11 +121,17 @@ def fetch_press_releases(
             if not link:
                 continue
             title = " ".join(link.get_text(" ", strip=True).split())
-            href = link.get("href", "").strip()
-            if not title or not href or href.startswith("javascript"):
+            if not title:
                 continue
-
-            full_url = urljoin(f"{BASE_URL}/news/user/bbs/", href)
+            href = (link.get("href") or "").strip()
+            onclick = (link.get("onclick") or "").strip()
+            sn_match = re.search(r"20\d{15}", f"{href} {onclick}")
+            if href and "BD_selectBbs.do" in href and not href.startswith("javascript"):
+                full_url = urljoin(f"{BASE_URL}/news/user/bbs/", href)
+            elif sn_match:
+                full_url = f"{BASE_URL}/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn={sn_match.group(0)}"
+            else:
+                continue
             if full_url in seen_urls:
                 continue
 
