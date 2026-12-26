@@ -1368,6 +1368,38 @@
       renderOrgAndChecklist();
       lucide.createIcons();
 
+      // When served over HTTPS (e.g., Netlify), auto-sync the latest data JSON so HTML UI updates never roll back data
+      (async () => {
+        try {
+          if (window.location.protocol !== "https:") return;
+          const dataUrl = new URL("data/goyang_press_matrix_data.json", window.location.href);
+          dataUrl.searchParams.set("v", String(Date.now()));
+          const resp = await fetch(dataUrl.toString(), { cache: "no-store" });
+          if (!resp.ok) return;
+          const liveData = await resp.json();
+          if (liveData && Array.isArray(liveData.policies) && Array.isArray(liveData.pressReleases)) {
+            appState = liveData;
+            if (manualPressReleases.length > 0) {
+              const existingKeys = new Set(appState.pressReleases.map(r => `${r.date}|${r.title}`));
+              manualPressReleases.forEach(item => {
+                const key = `${item.date}|${item.title}`;
+                if (!existingKeys.has(key)) {
+                  appState.pressReleases.unshift(item);
+                  existingKeys.add(key);
+                }
+              });
+            }
+            populateSnapshotOptions();
+            updateKPIs();
+            renderMatrix();
+            renderPressFeed();
+            renderOrgAndChecklist();
+          }
+        } catch (e) {
+          // Silently fall back to embedded INITIAL_DATA when offline or previewed standalone
+        }
+      })();
+
       // Tab Switching
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
